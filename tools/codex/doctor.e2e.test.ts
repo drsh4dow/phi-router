@@ -39,6 +39,8 @@ const start = 0;
 
 const productPort = 47_411;
 
+const firstEphemeralPort = 32_768;
+
 const dead = "http://127.0.0.1:9";
 
 const deadProxyVariables = ["ALL_PROXY", "HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"];
@@ -191,9 +193,9 @@ const passes = Effect.gen(function* passes() {
 	const port = Number(new URL(address).port);
 	const routerAnswers = yield* answers(port);
 	assert.deepStrictEqual(
-		{ productPort: port === productPort, routerAnswers },
-		{ productPort: false, routerAnswers: false },
-		"the plugin's router ran off the product port, and is gone once doctor returns",
+		{ ephemeral: port >= firstEphemeralPort, productPort: port === productPort, routerAnswers },
+		{ ephemeral: false, productPort: false, routerAnswers: false },
+		"the plugin's router ran off the product port, below the ports the kernel hands out for port 0, and is gone once doctor returns",
 	);
 	assert.include(doctor.printed, "pass the plugin's hooks are trusted");
 	assert.include(doctor.printed, "pass the canary's prompt arrived at the open mock as the stub [sealed h1]");
