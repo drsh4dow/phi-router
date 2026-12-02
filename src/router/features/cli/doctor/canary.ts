@@ -24,7 +24,9 @@ const exitedCleanly = 0;
 
 const noneFailed = 0;
 
-const anyFreePort = 0;
+const portsBelowEphemeral = { high: 32_767, low: 20_000 } as const;
+
+const portTries = 50;
 
 const canaryRange = { high: 1_000_000_000, low: 0 } as const;
 
@@ -89,6 +91,10 @@ const bound = Effect.fnUntraced(function* bound(port: number) {
 	return yield* Effect.provideContext(listensOn, built);
 }, Effect.scoped);
 
+const canaryPort = Effect.flatMap(Random.nextIntBetween(portsBelowEphemeral.low, portsBelowEphemeral.high), bound).pipe(
+	Effect.retry({ times: portTries }),
+);
+
 const routerStops = { schedule: Schedule.spaced("100 millis"), times: 100 } as const;
 
 const routerStopped = Effect.fnUntraced(function* routerStopped(address: string) {
@@ -112,7 +118,7 @@ const canaryRun = Effect.fnUntraced(function* canaryRun<Failure, Needs>(
 ) {
 	const canary = yield* madeCanary;
 	const world = yield* mockWorld(harness.vendor, Str.includes(canary));
-	const address = yield* bound(anyFreePort);
+	const address = yield* canaryPort;
 
 	const turn = yield* turnOf({
 		mockEnv: world.env,
